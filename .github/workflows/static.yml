@@ -2,9 +2,8 @@
 name: Deploy static content to Pages
 
 on:
-  # Runs on pushes targeting the default branch
-  push:
-    branches: ["main"]
+  # Push-Trigger deaktiviert: GitHub Pages wird über deploy.yml veröffentlicht
+  # (beide Workflows haben sich sonst gegenseitig abgebrochen).
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:

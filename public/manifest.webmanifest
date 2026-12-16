@@ -1,13 +1,40 @@
 {
-  "name": "BentoPDF",
-  "short_name": "BentoPDF",
-  "start_url": "./",
+  "id": "./app/",
+  "name": "PDF Editor",
+  "short_name": "PDF Editor",
+  "description": "PDFs am Handy bearbeiten: Text hinzufügen, Text ändern, unterschreiben.",
+  "lang": "de",
+  "start_url": "./app/",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#111111",
-  "theme_color": "#111111",
+  "orientation": "any",
+  "background_color": "#111827",
+  "theme_color": "#111827",
   "icons": [
-    { "src": "images/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "images/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "file_handlers": [
+    { "action": "./app/", "accept": { "application/pdf": [".pdf"] } }
+  ],
+  "shortcuts": [
+    { "name": "PDF bearbeiten", "url": "./app/" },
+    { "name": "Alle Werkzeuge", "url": "./" }
   ]
 }

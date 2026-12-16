@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>PDF Editor</title>
+    <meta
+      name="description"
+      content="PDFs am Handy bearbeiten: Text hinzufügen, Text ändern, unterschreiben. Alles bleibt auf deinem Gerät."
+    />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#111827" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="PDF Editor" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="../images/icon-192.png" />
+    <link rel="apple-touch-icon" href="../images/icon-192.png" />
+  </head>
+  <body>
+    <header class="topbar">
+      <button id="btn-close" class="icon-btn" hidden aria-label="Schließen">
+        ✕
+      </button>
+      <h1 id="doc-title">PDF Editor</h1>
+      <a class="link-btn" href="../" id="all-tools">Alle Werkzeuge</a>
+    </header>
+
+    <main id="start" class="start">
+      <div class="start-card">
+        <div class="logo" aria-hidden="true">📄</div>
+        <h2>PDF bearbeiten</h2>
+        <p>
+          Texte hinzufügen, Texte ändern und unterschreiben. Deine Datei bleibt
+          auf deinem Gerät und wird nirgends hochgeladen.
+        </p>
+        <label class="big-btn primary">
+          PDF öffnen
+          <input id="file-input" type="file" accept="application/pdf,.pdf" />
+        </label>
+        <button id="btn-blank" class="big-btn">Leeres Blatt (A4)</button>
+        <button id="btn-install" class="big-btn ghost" hidden>
+          Als App installieren
+        </button>
+        <p id="ios-hint" class="hint-small" hidden>
+          Zum Installieren auf dem iPhone: unten auf „Teilen“ tippen und „Zum
+          Home-Bildschirm“ wählen.
+        </p>
+      </div>
+    </main>
+
+    <main id="editor" class="editor" hidden>
+      <div id="hint" class="hint" hidden></div>
+      <div id="pages" class="pages"></div>
+    </main>
+
+    <nav id="toolbar" class="toolbar" hidden>
+      <button data-tool="add-text" class="tool">
+        <span class="tool-icon">T+</span><span>Text</span>
+      </button>
+      <button data-tool="edit-text" class="tool">
+        <span class="tool-icon">✎</span><span>Ändern</span>
+      </button>
+      <button data-tool="sign" class="tool">
+        <span class="tool-icon">✍</span><span>Unterschrift</span>
+      </button>
+      <button data-tool="save" class="tool save">
+        <span class="tool-icon">⬇</span><span>Speichern</span>
+      </button>
+    </nav>
+
+    <!-- Text-Eingabe -->
+    <div id="sheet-text" class="sheet" hidden>
+      <div class="sheet-panel">
+        <h3 id="sheet-text-title">Text</h3>
+        <textarea
+          id="text-input"
+          rows="3"
+          placeholder="Text eingeben …"
+        ></textarea>
+        <div class="row">
+          <label class="field">
+            Größe
+            <input id="text-size" type="range" min="6" max="48" step="1" />
+            <span id="text-size-val"></span>
+          </label>
+          <label class="field">
+            Farbe
+            <input id="text-color" type="color" value="#000000" />
+          </label>
+        </div>
+        <div class="row buttons">
+          <button id="text-delete" class="btn danger" hidden>Löschen</button>
+          <button id="text-cancel" class="btn">Abbrechen</button>
+          <button id="text-ok" class="btn primary">Fertig</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Unterschrift -->
+    <div id="sheet-sign" class="sheet" hidden>
+      <div class="sheet-panel">
+        <h3>Unterschrift</h3>
+        <div id="saved-sign-wrap" class="saved-sign" hidden>
+          <p class="hint-small">Gespeicherte Unterschrift verwenden:</p>
+          <button id="saved-sign-btn" class="saved-sign-btn">
+            <img id="saved-sign-img" alt="Gespeicherte Unterschrift" />
+          </button>
+        </div>
+        <p class="hint-small">Mit dem Finger unterschreiben:</p>
+        <canvas id="sign-pad" class="sign-pad"></canvas>
+        <div class="row">
+          <label class="field">
+            Farbe
+            <select id="sign-color">
+              <option value="#111111">Schwarz</option>
+              <option value="#1d3fbb">Blau</option>
+            </select>
+          </label>
+          <label class="field check">
+            <input id="sign-remember" type="checkbox" checked />
+            Merken
+          </label>
+        </div>
+        <div class="row buttons">
+          <button id="sign-clear" class="btn">Neu</button>
+          <button id="sign-cancel" class="btn">Abbrechen</button>
+          <button id="sign-ok" class="btn primary">Einfügen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Speichern -->
+    <div id="sheet-save" class="sheet" hidden>
+      <div class="sheet-panel">
+        <h3>Speichern</h3>
+        <label class="field full">
+          Dateiname
+          <input id="save-name" type="text" />
+        </label>
+        <div class="row buttons">
+          <button id="save-cancel" class="btn">Abbrechen</button>
+          <button id="save-share" class="btn" hidden>Teilen</button>
+          <button id="save-download" class="btn primary">Herunterladen</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="busy" class="busy" hidden><div class="spinner"></div></div>
+    <div id="toast" class="toast" hidden></div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
