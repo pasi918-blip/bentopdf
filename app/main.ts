@@ -946,6 +946,18 @@ async function buildPdf(): Promise<Uint8Array> {
 const sheetSave = $('sheet-save');
 const saveName = $<HTMLInputElement>('save-name');
 const shareBtn = $<HTMLButtonElement>('save-share');
+const saveAsBtn = $<HTMLButtonElement>('save-as');
+const downloadBtn = $<HTMLButtonElement>('save-download');
+
+declare global {
+  interface Window {
+    showSaveFilePicker?: (opts: {
+      suggestedName?: string;
+      startIn?: string;
+      types?: { description: string; accept: Record<string, string[]> }[];
+    }) => Promise<FileSystemFileHandle>;
+  }
+}
 
 function outName() {
   let n = saveName.value.trim() || 'dokument';
@@ -964,6 +976,10 @@ function openSaveSheet() {
       ],
     });
   show(shareBtn, !!canShare);
+  // „Speichern unter …“ mit Ordnerwahl, wenn der Browser es kann
+  const hasPicker = typeof window.showSaveFilePicker === 'function';
+  show(saveAsBtn, hasPicker);
+  downloadBtn.classList.toggle('primary', !hasPicker);
   show(sheetSave);
 }
 
@@ -999,6 +1015,41 @@ $('save-download').addEventListener('click', async () => {
   dirty = false;
   toast('Gespeichert: ' + file.name);
 });
+saveAsBtn.addEventListener('click', async () => {
+  let handle: FileSystemFileHandle;
+  try {
+    // Dialog direkt beim Tippen öffnen (sonst blockiert der Browser ihn)
+    handle = await window.showSaveFilePicker!({
+      suggestedName: outName(),
+      startIn: 'documents',
+      types: [
+        {
+          description: 'PDF-Dokument',
+          accept: { 'application/pdf': ['.pdf'] },
+        },
+      ],
+    });
+  } catch (err) {
+    if ((err as Error)?.name !== 'AbortError') {
+      toast('Ordnerwahl nicht möglich. Bitte „Herunterladen“ nutzen.');
+    }
+    return;
+  }
+  const file = await makeFile();
+  if (!file) return;
+  try {
+    const w = await handle.createWritable();
+    await w.write(file);
+    await w.close();
+    show(sheetSave, false);
+    dirty = false;
+    toast('Gespeichert: ' + handle.name);
+  } catch (err) {
+    console.error(err);
+    toast('Speichern am gewählten Ort hat nicht geklappt.');
+  }
+});
+
 shareBtn.addEventListener('click', async () => {
   const file = await makeFile();
   if (!file) return;
