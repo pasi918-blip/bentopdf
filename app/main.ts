@@ -1195,7 +1195,7 @@ closeBtn.addEventListener('click', () => {
   dirty = false;
   pagesEl.innerHTML = '';
   setMode('none');
-  titleEl.textContent = 'PDF Editor';
+  titleEl.textContent = 'Wilhelm PDF';
   show(editorEl, false);
   show(toolbarEl, false);
   show(closeBtn, false);

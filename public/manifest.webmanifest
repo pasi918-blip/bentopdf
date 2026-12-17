@@ -1,7 +1,7 @@
 {
   "id": "./app/",
-  "name": "PDF Editor",
-  "short_name": "PDF Editor",
+  "name": "Wilhelm PDF",
+  "short_name": "Wilhelm PDF",
   "description": "PDFs am Handy bearbeiten: Text hinzufügen, Text ändern, unterschreiben.",
   "lang": "de",
   "start_url": "./app/",
@@ -45,7 +45,7 @@
     },
     {
       "name": "Alle Werkzeuge",
-      "url": "./"
+      "url": "./de/"
     }
   ]
 }

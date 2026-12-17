@@ -26,6 +26,18 @@ jobs:
       - run: npm run build
         env:
           BASE_URL: /bentopdf/
+          # Nur die Werkzeuge zeigen (ohne Werbung, FAQ, Footer usw.)
+          SIMPLE_MODE: 'true'
+          # Alles auf Deutsch
+          VITE_DEFAULT_LANGUAGE: de
+          # Eigene Marke
+          VITE_BRAND_NAME: Wilhelm PDF
+          VITE_BRAND_LOGO: images/pw-logo.svg
+          VITE_FOOTER_TEXT: '© 2026 Wilhelm PDF · Open Source (AGPL-3.0), basiert auf BentoPDF'
+      - name: Branding „Wilhelm PDF“ in Texten
+        run: node scripts/wilhelm-branding.mjs dist
+        env:
+          VITE_BRAND_NAME: Wilhelm PDF
       - name: Build simple mobile app (/app/)
         run: npm run build:app
         env:
@@ -41,11 +53,11 @@ jobs:
           shutil.copy("pwa/sw.js", dist + "/sw.js")
           banner = ('<a href="/bentopdf/app/" style="display:block;margin:12px auto;max-width:640px;padding:16px 20px;'
                     'border-radius:16px;background:#4f46e5;color:#fff;font:600 18px system-ui,sans-serif;'
-                    'text-align:center;text-decoration:none">&#128241; Einfacher PDF Editor f&uuml;rs Handy &ndash; '
+                    'text-align:center;text-decoration:none">&#128241; Wilhelm PDF f&uuml;rs Handy &ndash; '
                     'Text hinzuf&uuml;gen, &auml;ndern, unterschreiben &rarr;</a>')
-          head = '<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#111827">'
-          body = "<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js');}</script>"
-          for f in glob.glob(dist + "/*.html"):
+          head = '<link rel="manifest" href="/bentopdf/manifest.webmanifest"><meta name="theme-color" content="#111827">'
+          body = "<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/bentopdf/sw.js');}</script>"
+          for f in glob.glob(dist + "/*.html") + glob.glob(dist + "/de/*.html"):
               html = open(f, encoding="utf-8").read()
               if "manifest.webmanifest" in html:
                   continue

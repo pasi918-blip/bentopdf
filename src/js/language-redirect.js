@@ -45,6 +45,10 @@
   var target = null;
   if (choice) {
     if (languages.indexOf(choice) !== -1) target = choice;
+  } else if (fallback !== 'en' && languages.indexOf(fallback) !== -1) {
+    // Feste Standardsprache (VITE_DEFAULT_LANGUAGE): immer dorthin,
+    // solange keine andere Sprache ausdrücklich gewählt wurde.
+    target = fallback;
   } else if ((rest === '' || rest === 'index.html') && !cameFromThisSite()) {
     target = detect();
   }
