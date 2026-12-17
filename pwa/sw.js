@@ -4,13 +4,14 @@
  * So gibt es immer die neueste Version, und bereits geöffnete Seiten
  * (z. B. der PDF Editor unter /app/) funktionieren auch offline.
  */
-const CACHE = 'pdf-editor-v1';
+const CACHE = 'pdf-editor-v2';
 const PRECACHE = [
   './',
   './app/',
   './manifest.webmanifest',
   './images/icon-192.png',
   './images/icon-512.png',
+  './images/pw-logo.svg',
 ];
 
 self.addEventListener('install', (event) => {

@@ -99,7 +99,8 @@ textarea {
 }
 
 .start-card .logo {
-  font-size: 56px;
+  width: 88px;
+  height: 88px;
 }
 
 .start-card h2 {

@@ -24,17 +24,28 @@
       "purpose": "any"
     },
     {
-      "src": "images/icon-512.png",
+      "src": "images/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
   ],
   "file_handlers": [
-    { "action": "./app/", "accept": { "application/pdf": [".pdf"] } }
+    {
+      "action": "./app/",
+      "accept": {
+        "application/pdf": [".pdf"]
+      }
+    }
   ],
   "shortcuts": [
-    { "name": "PDF bearbeiten", "url": "./app/" },
-    { "name": "Alle Werkzeuge", "url": "./" }
+    {
+      "name": "PDF bearbeiten",
+      "url": "./app/"
+    },
+    {
+      "name": "Alle Werkzeuge",
+      "url": "./"
+    }
   ]
 }
