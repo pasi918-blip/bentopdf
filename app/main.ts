@@ -580,6 +580,9 @@ toolbarEl.addEventListener('click', (e) => {
   } else if (tool === 'save') {
     setMode('none');
     openSaveSheet();
+  } else if (tool === 'print') {
+    setMode('none');
+    openPrintSheet();
   }
 });
 
@@ -1065,6 +1068,100 @@ shareBtn.addEventListener('click', async () => {
 });
 sheetSave.addEventListener('click', (e) => {
   if (e.target === sheetSave) show(sheetSave, false);
+});
+
+// ---------------------------------------------------------------------------
+// Drucken
+// ---------------------------------------------------------------------------
+
+const sheetPrint = $('sheet-print');
+const printArea = $('print-area');
+const printAppBtn = $<HTMLButtonElement>('print-app');
+
+function canShareFiles() {
+  return (
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({
+      files: [
+        new File([new Uint8Array(1)], 'x.pdf', { type: 'application/pdf' }),
+      ],
+    })
+  );
+}
+
+function openPrintSheet() {
+  show(printAppBtn, canShareFiles());
+  show(printAppBtn.nextElementSibling as HTMLElement, canShareFiles());
+  show(sheetPrint);
+}
+
+$('print-cancel').addEventListener('click', () => show(sheetPrint, false));
+sheetPrint.addEventListener('click', (e) => {
+  if (e.target === sheetPrint) show(sheetPrint, false);
+});
+
+printAppBtn.addEventListener('click', async () => {
+  const base = fileName.replace(/\.pdf$/i, '');
+  saveName.value = `${base}.pdf`;
+  const file = await makeFile();
+  if (!file) return;
+  show(sheetPrint, false);
+  try {
+    await navigator.share({ files: [file], title: file.name });
+  } catch (err) {
+    if ((err as Error)?.name !== 'AbortError') {
+      toast('Teilen nicht möglich. Bitte „Druckdialog öffnen“ nutzen.');
+    }
+  }
+});
+
+/** Rendert die fertige PDF als Bilder und öffnet den Druckdialog des Browsers. */
+$('print-system').addEventListener('click', async () => {
+  show(sheetPrint, false);
+  busy(true);
+  const urls: string[] = [];
+  try {
+    const bytes = await buildPdf();
+    const doc = await pdfjsLib.getDocument({ data: bytes }).promise;
+    printArea.innerHTML = '';
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      // ca. 150 dpi
+      const vp = page.getViewport({ scale: 150 / 72 });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(vp.width);
+      canvas.height = Math.floor(vp.height);
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvas, viewport: vp }).promise;
+      const blob = await new Promise<Blob | null>((r) =>
+        canvas.toBlob(r, 'image/jpeg', 0.92)
+      );
+      if (!blob) continue;
+      const url = URL.createObjectURL(blob);
+      urls.push(url);
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = `Seite ${i}`;
+      printArea.appendChild(img);
+      await img.decode().catch(() => undefined);
+    }
+    await doc.destroy();
+  } catch (err) {
+    console.error(err);
+    toast('Drucken hat nicht geklappt.');
+    busy(false);
+    return;
+  }
+  busy(false);
+  const cleanup = () => {
+    printArea.innerHTML = '';
+    urls.forEach((u) => URL.revokeObjectURL(u));
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  window.print();
 });
 
 // ---------------------------------------------------------------------------

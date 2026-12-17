@@ -77,6 +77,9 @@
       <button data-tool="sign" class="tool">
         <span class="tool-icon">✍</span><span>Unterschrift</span>
       </button>
+      <button data-tool="print" class="tool">
+        <span class="tool-icon">🖨</span><span>Drucken</span>
+      </button>
       <button data-tool="save" class="tool save">
         <span class="tool-icon">⬇</span><span>Speichern</span>
       </button>
@@ -161,6 +164,30 @@
         </div>
       </div>
     </div>
+
+    <!-- Drucken -->
+    <div id="sheet-print" class="sheet" hidden>
+      <div class="sheet-panel">
+        <h3>Drucken</h3>
+        <p class="hint-small">Deine Änderungen werden mitgedruckt.</p>
+        <button id="print-app" class="big-btn primary">
+          Mit Drucker-App drucken
+        </button>
+        <p class="hint-small" style="margin-top: -4px">
+          Öffnet „Teilen“. Dort deine Drucker-App wählen (z. B. HP Smart, Canon
+          PRINT, Epson Smart Panel, Brother).
+        </p>
+        <button id="print-system" class="big-btn">Druckdialog öffnen</button>
+        <p class="hint-small" style="margin-top: -4px">
+          Druckt über den Druckdienst des Handys oder als PDF.
+        </p>
+        <div class="row buttons">
+          <button id="print-cancel" class="btn">Abbrechen</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="print-area" class="print-area"></div>
 
     <div id="busy" class="busy" hidden><div class="spinner"></div></div>
     <div id="toast" class="toast" hidden></div>
