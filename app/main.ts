@@ -3,6 +3,17 @@ import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 import type { PDFFont } from 'pdf-lib';
+import {
+  WORD_ACCEPT,
+  WordError,
+  buildWord,
+  extOf,
+  isWordName,
+  loadWord,
+  suggestedPara,
+  wordMime,
+} from './word';
+import type { Align, Insertion, WordDoc } from './word';
 import type {
   PDFDocumentProxy,
   PDFPageProxy,
@@ -615,6 +626,7 @@ function openTextSheet(opts: TextSheetOpts) {
   textSizeVal.textContent = `${Math.round(opts.size)} pt`;
   textColor.value = opts.color;
   show(textDelete, !!opts.onDelete);
+  sheetText.classList.toggle('word-mode', !!word);
   show(sheetText);
   setTimeout(() => {
     textInput.focus();
@@ -774,6 +786,10 @@ function trimmedSignature(): { src: string; w: number; h: number } | null {
 }
 
 function placeSignature(src: string, w: number, h: number) {
+  if (word) {
+    addWordInsertion({ kind: 'image', src, w, h });
+    return;
+  }
   const pv = visiblePage();
   if (!pv) return;
   const width = Math.min(pv.vp1.width * 0.4, 220);
@@ -962,21 +978,34 @@ declare global {
   }
 }
 
+/** Endung und Dateityp der Datei, die gespeichert wird. */
+function outType() {
+  if (word) return { ext: word.ext, mime: wordMime(word.ext) };
+  return { ext: 'pdf', mime: 'application/pdf' };
+}
+
 function outName() {
+  const { ext } = outType();
   let n = saveName.value.trim() || 'dokument';
-  if (!/\.pdf$/i.test(n)) n += '.pdf';
+  if (!n.toLowerCase().endsWith('.' + ext)) n += '.' + ext;
   return n;
 }
 
 function openSaveSheet() {
-  const base = fileName.replace(/\.pdf$/i, '');
-  saveName.value = items.length ? `${base}-bearbeitet.pdf` : `${base}.pdf`;
+  const { ext, mime } = outType();
+  if (word) {
+    const base = word.name.replace(/\.[^.]+$/, '');
+    saveName.value = word.inserts.length
+      ? `${base}-unterschrieben.${ext}`
+      : `${base}.${ext}`;
+  } else {
+    const base = fileName.replace(/\.pdf$/i, '');
+    saveName.value = items.length ? `${base}-bearbeitet.pdf` : `${base}.pdf`;
+  }
   const canShare =
     typeof navigator.canShare === 'function' &&
     navigator.canShare({
-      files: [
-        new File([new Uint8Array(1)], 'x.pdf', { type: 'application/pdf' }),
-      ],
+      files: [new File([new Uint8Array(1)], 'x.' + ext, { type: mime })],
     });
   show(shareBtn, !!canShare);
   // „Speichern unter …“ mit Ordnerwahl, wenn der Browser es kann
@@ -989,13 +1018,22 @@ function openSaveSheet() {
 async function makeFile(): Promise<File | null> {
   busy(true);
   try {
-    const bytes = await buildPdf();
+    const bytes = word
+      ? await buildWord(word.bytes, word.name, word.inserts, {
+          widthCm: word.widthCm,
+          align: word.align,
+        })
+      : await buildPdf();
     return new File([bytes as Uint8Array<ArrayBuffer>], outName(), {
-      type: 'application/pdf',
+      type: outType().mime,
     });
   } catch (err) {
     console.error(err);
-    toast('Speichern hat nicht geklappt. Ist die PDF geschützt?');
+    toast(
+      word
+        ? 'Speichern hat nicht geklappt.'
+        : 'Speichern hat nicht geklappt. Ist die PDF geschützt?'
+    );
     return null;
   } finally {
     busy(false);
@@ -1027,8 +1065,8 @@ saveAsBtn.addEventListener('click', async () => {
       startIn: 'documents',
       types: [
         {
-          description: 'PDF-Dokument',
-          accept: { 'application/pdf': ['.pdf'] },
+          description: word ? 'Word-Dokument' : 'PDF-Dokument',
+          accept: { [outType().mime]: ['.' + outType().ext] },
         },
       ],
     });
@@ -1165,6 +1203,193 @@ $('print-system').addEventListener('click', async () => {
 });
 
 // ---------------------------------------------------------------------------
+// Word-Datei unterschreiben
+// ---------------------------------------------------------------------------
+
+interface WordState {
+  name: string;
+  ext: string;
+  bytes: ArrayBuffer;
+  doc: WordDoc;
+  inserts: Insertion[];
+  sel: number;
+  widthCm: number;
+  align: Align;
+}
+
+const WORD_WIDTH_KEY = 'pdfedit.word.width';
+const WORD_ALIGN_KEY = 'pdfedit.word.align';
+let word: WordState | null = null;
+const wordEl = $('word');
+const wordDocEl = $('word-doc');
+const wordToolbar = $('word-toolbar');
+const wordWidth = $<HTMLInputElement>('word-width');
+const wordWidthVal = $('word-width-val');
+const wordAlign = $<HTMLSelectElement>('word-align');
+
+async function openWord(file: File) {
+  busy(true);
+  try {
+    const bytes = await file.arrayBuffer();
+    const doc = await loadWord(bytes, file.name);
+    const widthCm = Number(localStorage.getItem(WORD_WIDTH_KEY)) || 5;
+    const align = (localStorage.getItem(WORD_ALIGN_KEY) as Align) || 'left';
+    word = {
+      name: file.name,
+      ext: extOf(file.name),
+      bytes,
+      doc,
+      inserts: [],
+      sel: suggestedPara(doc.paras),
+      widthCm,
+      align,
+    };
+    dirty = false;
+    wordWidth.value = String(widthCm);
+    wordWidthVal.textContent = `${widthCm} cm`;
+    wordAlign.value = align;
+    titleEl.textContent = file.name;
+    show(startEl, false);
+    show(wordEl);
+    show(wordToolbar);
+    show(closeBtn);
+    show(allToolsLink, false);
+    renderWord();
+    wordDocEl
+      .querySelector('.wp.sel')
+      ?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  } catch (err) {
+    console.error(err);
+    word = null;
+    toast(
+      err instanceof WordError
+        ? err.message
+        : 'Die Word-Datei konnte nicht geöffnet werden.',
+      6000
+    );
+  } finally {
+    busy(false);
+  }
+}
+
+function closeWord() {
+  word = null;
+  dirty = false;
+  wordDocEl.innerHTML = '';
+  titleEl.textContent = 'Wilhelm PDF';
+  show(wordEl, false);
+  show(wordToolbar, false);
+  show(closeBtn, false);
+  show(allToolsLink);
+  show(startEl);
+}
+
+function insertEl(it: Insertion) {
+  const box = document.createElement('div');
+  box.className = 'wins';
+  box.style.textAlign = word!.align;
+  if (it.kind === 'image') {
+    const img = document.createElement('img');
+    img.src = it.src!;
+    img.alt = 'Unterschrift';
+    // Vorschau: Textbreite einer A4-Seite ≈ 16 cm
+    img.style.width = `${Math.min(100, (word!.widthCm / 16) * 100)}%`;
+    img.style.marginLeft = word!.align === 'left' ? '0' : 'auto';
+    img.style.marginRight = word!.align === 'right' ? '0' : 'auto';
+    box.appendChild(img);
+  } else {
+    box.textContent = it.text || '';
+  }
+  const del = document.createElement('button');
+  del.className = 'del';
+  del.textContent = '✕';
+  del.setAttribute('aria-label', 'Entfernen');
+  del.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!word) return;
+    word.inserts = word.inserts.filter((x) => x.id !== it.id);
+    dirty = word.inserts.length > 0;
+    renderWord();
+  });
+  box.appendChild(del);
+  return box;
+}
+
+function renderWord() {
+  if (!word) return;
+  const frag = document.createDocumentFragment();
+  for (const p of word.doc.paras) {
+    const div = document.createElement('div');
+    div.className = 'wp';
+    if (!p.text.trim() && !p.hasImage) div.classList.add('empty');
+    if (p.inTable) div.classList.add('in-table');
+    if (p.heading) div.classList.add('heading');
+    if (p.index === word.sel) div.classList.add('sel');
+    div.style.textAlign = p.align;
+    div.textContent = p.text.replace(/\t/g, '    ');
+    if (p.hasImage) {
+      const s = document.createElement('span');
+      s.className = 'wp-img';
+      s.textContent = p.text ? ' [Bild]' : '[Bild]';
+      div.appendChild(s);
+    }
+    div.addEventListener('click', () => {
+      if (!word) return;
+      word.sel = p.index;
+      wordDocEl.querySelector('.wp.sel')?.classList.remove('sel');
+      div.classList.add('sel');
+    });
+    frag.appendChild(div);
+    for (const it of word.inserts) {
+      if (it.after === p.index) frag.appendChild(insertEl(it));
+    }
+  }
+  wordDocEl.replaceChildren(frag);
+}
+
+function addWordInsertion(part: Omit<Insertion, 'id' | 'after'>) {
+  if (!word) return;
+  word.inserts.push({ ...part, id: nextId++, after: word.sel });
+  dirty = true;
+  renderWord();
+  toast(
+    part.kind === 'image'
+      ? 'Unterschrift eingefügt. Zum Schluss auf „Speichern“ tippen.'
+      : 'Text eingefügt.'
+  );
+}
+
+wordWidth.addEventListener('input', () => {
+  if (!word) return;
+  word.widthCm = Number(wordWidth.value);
+  wordWidthVal.textContent = `${word.widthCm} cm`;
+  localStorage.setItem(WORD_WIDTH_KEY, String(word.widthCm));
+  renderWord();
+});
+wordAlign.addEventListener('change', () => {
+  if (!word) return;
+  word.align = wordAlign.value as Align;
+  localStorage.setItem(WORD_ALIGN_KEY, word.align);
+  renderWord();
+});
+
+wordToolbar.addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.tool');
+  if (!btn || !word) return;
+  const action = btn.dataset.word;
+  if (action === 'sign') openSignSheet();
+  else if (action === 'text') {
+    openTextSheet({
+      title: 'Text unter dem Absatz',
+      text: '',
+      size: 12,
+      color: '#000000',
+      onOk: (text) => addWordInsertion({ kind: 'text', text }),
+    });
+  } else if (action === 'save') openSaveSheet();
+});
+
+// ---------------------------------------------------------------------------
 // Start, Schließen, Installation
 // ---------------------------------------------------------------------------
 
@@ -1173,8 +1398,20 @@ $<HTMLInputElement>('file-input').addEventListener('change', async (e) => {
   const file = input.files?.[0];
   input.value = '';
   if (!file) return;
+  if (isWordName(file.name)) {
+    await openWord(file);
+    return;
+  }
   const bytes = new Uint8Array(await file.arrayBuffer());
   await openBytes(bytes, file.name);
+});
+
+const wordInput = $<HTMLInputElement>('word-input');
+wordInput.accept = WORD_ACCEPT;
+wordInput.addEventListener('change', async () => {
+  const file = wordInput.files?.[0];
+  wordInput.value = '';
+  if (file) await openWord(file);
 });
 
 $('btn-blank').addEventListener('click', async () => {
@@ -1186,6 +1423,10 @@ $('btn-blank').addEventListener('click', async () => {
 
 closeBtn.addEventListener('click', () => {
   if (dirty && !confirm('Änderungen verwerfen?')) return;
+  if (word) {
+    closeWord();
+    return;
+  }
   observer?.disconnect();
   pdfDoc?.destroy();
   pdfDoc = null;
@@ -1269,5 +1510,9 @@ launchQueue?.setConsumer(async (params) => {
   const handle = params.files?.[0];
   if (!handle) return;
   const file = await handle.getFile();
+  if (isWordName(file.name)) {
+    await openWord(file);
+    return;
+  }
   await openBytes(new Uint8Array(await file.arrayBuffer()), file.name);
 });

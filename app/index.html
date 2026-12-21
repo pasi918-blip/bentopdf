@@ -44,12 +44,17 @@
         />
         <h2>PDF bearbeiten</h2>
         <p>
-          Texte hinzufügen, Texte ändern und unterschreiben. Deine Datei bleibt
-          auf deinem Gerät und wird nirgends hochgeladen.
+          Texte hinzufügen, Texte ändern und unterschreiben, auch in
+          Word-Dateien. Deine Datei bleibt auf deinem Gerät und wird nirgends
+          hochgeladen.
         </p>
         <label class="big-btn primary">
           PDF öffnen
           <input id="file-input" type="file" accept="application/pdf,.pdf" />
+        </label>
+        <label class="big-btn">
+          Word-Datei unterschreiben
+          <input id="word-input" type="file" />
         </label>
         <button id="btn-blank" class="big-btn">Leeres Blatt (A4)</button>
         <button id="btn-install" class="big-btn ghost" hidden>
@@ -66,6 +71,53 @@
       <div id="hint" class="hint" hidden></div>
       <div id="pages" class="pages"></div>
     </main>
+
+    <!-- Word-Datei unterschreiben -->
+    <main id="word" class="editor" hidden>
+      <div class="hint">
+        Tippe auf den Absatz, unter den die Unterschrift soll. Dann unten auf
+        „Unterschrift“.
+      </div>
+      <div class="word-bar">
+        <label class="field">
+          Breite
+          <input
+            id="word-width"
+            type="range"
+            min="2"
+            max="10"
+            step="0.5"
+            value="5"
+          />
+          <span id="word-width-val">5 cm</span>
+        </label>
+        <label class="field">
+          Ausrichtung
+          <select id="word-align">
+            <option value="left">Links</option>
+            <option value="center">Mitte</option>
+            <option value="right">Rechts</option>
+          </select>
+        </label>
+      </div>
+      <div id="word-doc" class="word-doc"></div>
+      <p class="hint-small word-note">
+        Vereinfachte Vorschau. Die Datei bleibt eine Word-Datei, nur die
+        Unterschrift und dein Text kommen als neue Absätze dazu.
+      </p>
+    </main>
+
+    <nav id="word-toolbar" class="toolbar three" hidden>
+      <button data-word="sign" class="tool">
+        <span class="tool-icon">✍</span><span>Unterschrift</span>
+      </button>
+      <button data-word="text" class="tool">
+        <span class="tool-icon">T+</span><span>Text</span>
+      </button>
+      <button data-word="save" class="tool save">
+        <span class="tool-icon">⬇</span><span>Speichern</span>
+      </button>
+    </nav>
 
     <nav id="toolbar" class="toolbar" hidden>
       <button data-tool="add-text" class="tool">
@@ -94,7 +146,7 @@
           rows="3"
           placeholder="Text eingeben …"
         ></textarea>
-        <div class="row">
+        <div class="row text-style">
           <label class="field">
             Größe
             <input id="text-size" type="range" min="6" max="48" step="1" />

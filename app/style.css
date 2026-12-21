@@ -516,3 +516,120 @@ textarea {
     break-after: auto;
   }
 }
+
+/* Word-Datei unterschreiben */
+.toolbar.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.word-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 auto 12px;
+  padding: 0 12px;
+  max-width: 720px;
+}
+
+.word-bar .field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.word-bar select {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.word-doc {
+  margin: 0 auto;
+  width: calc(100% - 24px);
+  max-width: 720px;
+  padding: 7% 8%;
+  background: #fff;
+  color: #111;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+  font-family: Calibri, Carlito, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.wp {
+  min-height: 1.4em;
+  padding: 2px 6px;
+  margin: 0 -6px;
+  border-radius: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.wp.empty {
+  min-height: 0.9em;
+}
+
+.wp.in-table {
+  border-left: 2px solid #d1d5db;
+  margin-left: 0;
+}
+
+.wp.heading {
+  font-weight: 700;
+  font-size: 1.15em;
+}
+
+.wp .wp-img {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.wp.sel {
+  background: rgba(99, 102, 241, 0.15);
+  outline: 2px solid var(--accent);
+}
+
+.wins {
+  position: relative;
+  margin: 4px 0;
+  padding: 2px 0;
+  border: 1px dashed var(--accent);
+  border-radius: 4px;
+  white-space: pre-wrap;
+}
+
+.wins img {
+  display: block;
+  max-width: 100%;
+}
+
+.wins .del {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--danger);
+  color: #fff;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  padding: 0;
+}
+
+.word-note {
+  max-width: 720px;
+  margin: 12px auto 0;
+  padding: 0 12px;
+}
+
+#sheet-text.word-mode .text-style {
+  display: none;
+}
